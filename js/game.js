@@ -10,6 +10,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.floor(rnd() * a.length)];
+let lastPick = null;
+const pickFresh = a => { const b = a.filter(x => x !== lastPick); lastPick = pick(b.length ? b : a); return lastPick; };
 function seg(p, a, b) { // distance from p to the line a→b, and how far along it (t)
   const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy || 1;
   const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / l;
@@ -28,7 +30,7 @@ const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(G)); } catc
 function lvl(xp) { let l = 1, need = 3; while (xp >= need) { xp -= need; l++; need += 2; } return l; }
 function lvlProgress(xp) { let need = 3; while (xp >= need) { xp -= need; need += 2; } return xp / need; }
 const fans = () => 40 + Math.floor(G.earned / 3);
-const totalStars = () => Object.values(G.drills).reduce((a, b) => a + b, 0);
+const totalStars = () => D.drills.reduce((a, d) => a + (G.drills[d.id] || 0), 0);
 const kit = () => D.KITS[G.kit] || D.KITS.kit_blue;
 
 // ------------------------------------------------------------------ sound effects (WebAudio, no files)
@@ -720,7 +722,6 @@ function put(t, v) {
   hidePointer(); document.querySelectorAll('.glow').forEach(e => e.classList.remove('glow'));
   const row = S.rows[S.active]; if (S.fixed[t]) return;
   row[t] = v; sfx('click');
-  say(['w_' + v], false);
   const fr = fullRow(row);
   const done = fr.who && fr.do && (!whereNeeded(fr) || !visTypes().includes('where') || fr.where);
   if (done && S.active < S.rows.length - 1 && t !== 'how' && (t === 'where' || !whereNeeded(fr) || fr.where)) S.active++;
@@ -733,7 +734,7 @@ function armIdle() {
   const sc = S.sc; if (!sc || !S.waiting) return;
   const early = S.mode === 'drill' && S.drillIdx <= 1;
   if (S.mode === 'match' && S.matchIdx > 0) return;
-  S.idleT = setTimeout(() => { if (S.waiting && !S.busy) { say('hint_idle'); showHint(true); } }, early ? 9000 : 17000);
+  S.idleT = setTimeout(() => { if (S.waiting && !S.busy) { if (S.hintSaid !== S.flow) { S.hintSaid = S.flow; say('hint_idle'); } showHint(true); } }, early ? 9000 : 17000);
 }
 function showHint(free) {
   if (!S.waiting || S.busy) return;
@@ -838,7 +839,7 @@ async function begin() {
       <p>Your players will do <b>exactly</b> what you tell them. So your instructions must be <b>clear</b>!</p>
       ${exampleHTML([['who', 'Mia,'], ['do', 'pass'], ['where', 'to Zara'], ['how', 'quickly!']])}
       <p>🟦 <b class="t-who">who</b> &nbsp; 🟧 <b class="t-do">bossy verb</b> &nbsp; 🟩 <b class="t-where">where</b> &nbsp; 🟪 <b class="t-how">how</b></p>
-      <p>Train the team in <b>6 drills</b>, then play your <b>first match</b>!</p>`, [{ label: "Let's go! ⚽", v: 1 }]);
+      <p>Train the team in <b>5 quick drills</b>, then play your <b>first match</b>!</p>`, [{ label: "Let's go! ⚽", v: 1 }]);
     chk(f);
   }
   showHub();
@@ -862,7 +863,7 @@ function showHub() {
     const res = r ? `<div class="res">${r.h > r.a ? '🏆 Won' : r.h === r.a ? '🤝 Draw' : '❌ Lost'} ${r.h}–${r.a}</div>` : '<div class="res">&nbsp;</div>';
     const n = el('button', 'node match' + (unlocked ? ' open' : ' locked'), `<span class="ic">${i === 3 ? '🏆' : '⚽'}</span>${i === 3 ? 'Final' : 'Match ' + (i + 1)}<div class="res">vs ${o.name}</div>${res}`);
     n.style.borderColor = unlocked ? o.color : '';
-    if (unlocked) n.onclick = () => { sfx('click'); startMatch(i); }; else n.onclick = () => toast(trained ? 'Play the match before this one first!' : 'Finish all 6 training drills to unlock match day!');
+    if (unlocked) n.onclick = () => { sfx('click'); startMatch(i); }; else n.onclick = () => toast(trained ? 'Play the match before this one first!' : 'Finish all 5 training drills to unlock match day!');
     if (unlocked && !r && !nextNode) nextNode = n;
     mp.append(n);
   });
@@ -870,7 +871,7 @@ function showHub() {
   const done = Object.keys(G.drills).length;
   const line = done === 0 ? 'hub_first' : !trained ? 'hub_next' : !G.results.length ? 'hub_match' : 'hub_after';
   $('hubHint').textContent = '👉 ' + L[line];
-  say(line);
+  if (G.seen.hubLine !== line) { G.seen.hubLine = line; save(); say(line); } else setCoach(L[line]);
   if (nextNode && (done === 0 || (trained && !G.results.length))) setTimeout(() => { if (f === S.flow && !$('hub').classList.contains('hidden')) pointAt(nextNode); }, 600);
 }
 
@@ -880,7 +881,7 @@ async function startDrill(i) {
   const dr = D.drills[i]; S.mode = 'drill'; S.drillIdx = i; S.ambient = false;
   $('taskTitle').textContent = `${dr.icon} Drill ${i + 1}: ${dr.title}`; panelMode('task');
   try {
-    say(dr.intro);
+    if (!G.seen['intro_' + dr.id]) { G.seen['intro_' + dr.id] = 1; save(); say(dr.intro); } else setCoach(L[dr.intro]);
     await modal(`<h2>${dr.icon} Drill ${i + 1}: ${dr.title}</h2><p>${dr.lesson}</p>${exampleHTML(dr.example)}
       <p style="font-size:16px;color:#4a5872">Tip: dotted arrows on the pitch show what your instruction will do. 💡 Help shows the next card.</p>`, [{ label: 'Start drill ▶', v: 1 }]);
     chk(f);
@@ -910,13 +911,13 @@ async function startDrill(i) {
 async function playRound(sc, f, firstEver) {
   setupDrillScene(sc); panelMode('build'); setupBuilder(sc); updateHelp();
   $('feedback').classList.add('hidden');
-  say(sc.prompt);
+  const twoTip = sc.steps === 2 && !G.seen.twoRows; if (twoTip) { G.seen.twoRows = 1; save(); }
+  say(twoTip ? [sc.prompt, 'then_tip'] : sc.prompt);
   if (firstEver && !G.seen.builder) {
     G.seen.builder = 1; save();
     setTimeout(() => { if (f === S.flow && S.waiting) { const c = document.querySelector('.card'); if (c) pointAt(c); setCoach(L[sc.prompt] + '  👉 ' + L.builder_tip); } }, 3500);
   }
-  if (sc.steps === 2 && !G.seen.twoRows) { G.seen.twoRows = 1; save(); setTimeout(() => { if (f === S.flow && S.waiting) say([sc.prompt, 'then_tip']); }, 200); }
-  let attempts = 0;
+  let attempts = 0, lastReason = null;
   for (;;) {
     const rows = await waitShout(); chk(f);
     attempts++;
@@ -928,7 +929,7 @@ async function playRound(sc, f, firstEver) {
       rows.forEach(r => giveXP(r.who, 1));
       G.streak = attempts === 1 ? G.streak + 1 : 0; G.bestStreak = Math.max(G.bestStreak, G.streak);
       addCoins(5 + stars * 5 + (G.streak >= 3 ? 5 : 0));
-      const goodLine = res.ev === 'goal' ? pick(['goal_1', 'goal_2']) : res.ev === 'saved' ? 'saved_ok' : res.ev === 'won' ? 'won_ok' : pick(['ok_1', 'ok_2', 'ok_3', 'ok_4', 'ok_5']);
+      const goodLine = res.ev === 'goal' ? pickFresh(['goal_1', 'goal_2']) : res.ev === 'saved' ? 'saved_ok' : res.ev === 'won' ? 'won_ok' : pickFresh(['ok_1', 'ok_2', 'ok_3', 'ok_4', 'ok_5']);
       const lines = [goodLine]; if (G.streak === 3) lines.push('streak_3'); if (G.streak === 5) lines.push('streak_5');
       sfx(res.ev === 'goal' ? 'goal' : 'good'); S.cheer = performance.now() + 1800;
       const [cxp, cyp] = fieldCenter(); confetti(res.ev === 'goal' ? 120 : 60, cxp, cyp);
@@ -943,7 +944,8 @@ async function playRound(sc, f, firstEver) {
     let reason = res.reason;
     const scored = sc.shot && S.ball.owner && S.ball.owner.team === 'away' ? await oppScores() : false;
     feedback('bad', '❌ ' + L[reason] + (attempts >= 2 ? '  💡 Look for the glowing card.' : ''));
-    await sayCap(scored ? [reason, 'conceded_training'] : [reason], 7000); chk(f);
+    if (reason !== lastReason) await sayCap(scored ? [reason, 'conceded_training'] : [reason], 7000); else { setCoach(L[reason]); await sleep(1500); }
+    lastReason = reason; chk(f);
     await sleep(400); await resetScene(); chk(f);
     if (attempts >= 2) setTimeout(() => { if (f === S.flow && S.waiting) showHint(true); }, 300);
   }
@@ -1053,7 +1055,7 @@ async function bigMoment(sc, attack, f) {
     if (attack) {
       S.score[0]++; setScore(); giveXP(lastWho, 1); S.mvp[lastWho] = (S.mvp[lastWho] || 0) + 3;
       sfx('goal'); S.cheer = performance.now() + 3000; const [x, y] = fieldCenter(); confetti(160, x, y);
-      banner('GOAL! ⚽', 1700); const line = pick(['m_goal_us', 'm_goal_us2']);
+      banner('GOAL! ⚽', 1700); const line = pickFresh(['m_goal_us', 'm_goal_us2']);
       feedback('good', '⚽ ' + L[line]); comment(Math.floor(S.clock), `<b>GOAL!</b> ${P[lastWho].name} scores! Hawks ${S.score[0]}–${S.score[1]}`);
       addCoins(20); await sayCap([line], 6000);
     } else {
@@ -1137,7 +1139,7 @@ async function fullTime(f) {
 
 // ------------------------------------------------------------------ squad and shop
 function showSquad() {
-  say('squad_intro');
+  if (!G.seen.squad) { G.seen.squad = 1; save(); say('squad_intro'); }
   const cards = D.ORDER.map(id => { const p = P[id], xp = G.xp[id], l = lvl(xp);
     return `<div class="pcard"><span class="num" style="background:${id === 'kai' ? '#2ecc71' : kit().color}">${p.num}</span>
       <div class="nm">${p.name}</div><div class="ps">${p.pos}</div><div class="lv">Level ${l} · ${p.skill}</div>
@@ -1145,7 +1147,7 @@ function showSquad() {
   modal(`<h2>👕 Your squad</h2><p>Players earn ⭐ XP when your instructions help them. Higher levels help in matches (for example, better shooters beat the keeper more often).</p><div class="squad">${cards}</div>`, [{ label: 'Back', v: 1 }]);
 }
 function showShop() {
-  say('shop_intro');
+  if (!G.seen.shop) { G.seen.shop = 1; save(); say('shop_intro'); }
   const render = (card, done) => {
     const kits = Object.entries(D.KITS).map(([k, it]) => {
       const own = G.owned[k], on = G.kit === k;

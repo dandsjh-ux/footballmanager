@@ -143,6 +143,14 @@ FM.DATA = (() => {
     },
   ];
 
+  // Keep training short so players reach match day fast: two rounds per drill.
+  // (Drill 6, Match Practice, is left out: the match itself is the practice.)
+  const KEEP = { d1: [0, 3], d2: [0, 1], d3: [0, 3], d4: [0, 1], d5: [0, 2] };
+  for (let i = drills.length - 1; i >= 0; i--) {
+    const k = KEEP[drills[i].id];
+    if (!k) drills.splice(i, 1); else drills[i].rounds = k.map(n => drills[i].rounds[n]);
+  }
+
   // Match moments. Players not listed stand in the team's shape for that moment.
   const ATT_SHAPE = { kai: [30, 96], sam: [30, 72], mia: [30, 55], leo: [12, 40], zara: [46, 30] };
   const DEF_SHAPE = { kai: [30, 96], sam: [30, 82], mia: [30, 64], leo: [12, 55], zara: [46, 45] };

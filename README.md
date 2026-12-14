@@ -6,7 +6,7 @@ Open `index.html` in a browser (or serve the folder) to play. No install or buil
 
 ## What it teaches
 
-Instructions are built from coloured word cards, one grammar idea at a time:
+Instructions are built from coloured word cards, one grammar idea at a time. Training is five quick drills of two rounds each, so players reach match day fast:
 
 | Drill | Focus | Example |
 |---|---|---|
@@ -15,7 +15,6 @@ Instructions are built from coloured word cards, one grammar idea at a time:
 | 3. Where To? | adverbials of place and direction | Mia, pass **to Zara**! |
 | 4. How? Adverbs | adverbs change how a verb is done | Leo, dribble forward **carefully**! |
 | 5. First... Then... | sequencing two steps in the right order | **First**, Mia, pass to Zara. **Then**, Zara, shoot! |
-| 6. Match Practice | every card, plus an optional second step | |
 
 After training comes **match day**: choose a tactic (attack, balanced, defend), then handle eight "big moments" with no second tries. There's a half-time team talk quiz on clear instructions, and the season has four matches against harder opponents.
 
