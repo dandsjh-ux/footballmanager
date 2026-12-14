@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Hawks Manager</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand"><span class="crest">🦅</span><span>Hawks <b>Manager</b></span></div>
+    <div class="chips">
+      <span class="chip" title="Stars from training"><span>⭐</span><b id="cStars">0</b></span>
+      <span class="chip" title="Club coins"><span>🪙</span><b id="cCoins">0</b></span>
+      <span class="chip" title="Fans in the stands"><span>👥</span><b id="cFans">0</b></span>
+      <span class="chip streak" id="streakChip" title="Perfect instructions in a row"><span>🔥</span><b id="cStreak">0</b></span>
+    </div>
+    <div class="tbtns">
+      <button id="muteBtn" class="iconbtn" title="Sound on/off">🔊</button>
+      <button id="homeBtn" class="iconbtn" title="Season map">🗺️</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="fieldWrap">
+      <canvas id="pitch"></canvas>
+      <div id="scoreboard" class="hidden">
+        <span class="sb-team home">HAWKS</span><span id="sbHome" class="sb-num">0</span>
+        <span class="sb-sep">:</span>
+        <span id="sbAway" class="sb-num">0</span><span id="sbAwayName" class="sb-team away">ROCKETS</span>
+        <span id="sbClock" class="sb-clock">0'</span>
+      </div>
+      <div id="bigBanner" class="hidden"></div>
+    </section>
+
+    <aside id="panel">
+      <div id="coach">
+        <div class="avatar">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="31" fill="#ffe7a8"/>
+            <path d="M10 64c2-14 12-20 22-20s20 6 22 20z" fill="#12305a"/>
+            <path d="M26 44l6 8 6-8" fill="#f5b82e"/>
+            <circle cx="32" cy="28" r="13" fill="#c98a5a"/>
+            <path d="M18 24c0-10 7-14 14-14s14 4 14 14c-3-4-8-6-14-6s-11 2-14 6z" fill="#3a2414"/>
+            <path d="M17 22h30v-4c0-5-6-9-15-9s-15 4-15 9z" fill="#f5b82e"/>
+            <rect x="30" y="18" width="22" height="4" rx="2" fill="#e0a21c"/>
+            <circle cx="27" cy="29" r="1.8" fill="#1a1a1a"/><circle cx="37" cy="29" r="1.8" fill="#1a1a1a"/>
+            <path d="M27 34q5 4 10 0" stroke="#5b2a12" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M44 40 l8 -4 l1 3 z" fill="#ddd"/>
+          </svg>
+        </div>
+        <div class="bubble">
+          <div class="who">Coach Riley <button id="replayBtn" class="tiny" title="Hear it again">🔁</button></div>
+          <p id="coachText">Hi Coach!</p>
+        </div>
+      </div>
+
+      <div id="taskBox" class="hidden">
+        <div class="taskHead"><span id="taskTitle">Drill</span><span id="roundDots"></span></div>
+        <div id="feedback" class="hidden"></div>
+      </div>
+
+      <div id="builderBox" class="hidden">
+        <div class="lbl">Your instruction</div>
+        <div id="rows"></div>
+        <div id="sentence"></div>
+        <div id="trays"></div>
+        <div id="actions">
+          <button id="helpBtn" class="btn ghost">💡 Help</button>
+          <button id="clearBtn" class="btn ghost">↺ Clear</button>
+          <button id="shoutBtn" class="btn big go">📣 Shout it!</button>
+        </div>
+      </div>
+
+      <div id="nextBox" class="hidden"><button id="nextBtn" class="btn big go">Next ▶</button></div>
+      <div id="commentary" class="hidden"></div>
+    </aside>
+  </main>
+
+  <!-- title screen -->
+  <div id="titleScreen" class="overlay">
+    <div class="titleCard">
+      <div class="bigCrest">🦅</div>
+      <h1>Hawks <span>Manager</span></h1>
+      <p class="tag">Hillcrest High School Football</p>
+      <p class="sub">You are the new manager! Train your team to follow <b>clear instructions</b>, then win on match day.</p>
+      <div class="tBtns">
+        <button id="startBtn" class="btn big go">▶ Start as Manager</button>
+        <button id="resetBtn" class="btn ghost hidden">New season (start over)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- season map -->
+  <div id="hub" class="overlay hidden">
+    <div class="hubCard">
+      <div class="hubHead">
+        <h2>📋 Season Map</h2>
+        <div class="hubBtns">
+          <button id="squadBtn" class="btn">👕 Squad</button>
+          <button id="shopBtn" class="btn">🛒 Club Shop</button>
+        </div>
+      </div>
+      <div class="pathLbl">Training</div>
+      <div id="trainPath" class="path"></div>
+      <div class="pathLbl">Matches</div>
+      <div id="matchPath" class="path"></div>
+      <p id="hubHint" class="hubHint"></p>
+    </div>
+  </div>
+
+  <!-- generic modal -->
+  <div id="modal" class="overlay hidden"><div class="modalCard" id="modalCard"></div></div>
+
+  <div id="pointer" class="hidden">👆</div>
+  <div id="toast" class="hidden"></div>
+  <canvas id="fx"></canvas>
+</div>
+
+<script src="js/narration.js"></script>
+<script src="audio/manifest.js"></script>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+window.FM_CLIPS = [];
